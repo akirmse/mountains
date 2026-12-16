@@ -83,6 +83,48 @@ def polygon_for_tile(x, y, xsize, ysize):
     polybox.AddGeometry(box)
     return polybox
 
+def flatten_polygons(geometry):
+    """Return the individual polygons in a (possibly multi-part / collection) geometry."""
+    gtype = ogr.GT_Flatten(geometry.GetGeometryType())
+    if gtype == ogr.wkbPolygon:
+        return [geometry]
+    if gtype in (ogr.wkbMultiPolygon, ogr.wkbGeometryCollection):
+        polygons = []
+        for i in range(geometry.GetGeometryCount()):
+            polygons.extend(flatten_polygons(geometry.GetGeometryRef(i)))
+        return polygons
+    return []
+
+def tiles_overlapping(bounds, xmin, ymin, xmax, ymax, degrees_per_tile):
+    """Return the set of (column, row) indices of tiles that intersect bounds.
+
+    Tile (i, j) has lower left corner (xmin + i * degrees_per_tile, ymin + j * degrees_per_tile).
+    Testing every tile against a complex boundary (tens of thousands of parts)
+    is very slow, so instead test each part only against the tiles under
+    that part's own envelope.  The result is the same as testing each tile against
+    the whole boundary.
+    """
+    # Same tile count as the main loop, which stops before xmax / ymax
+    num_cols = round((xmax - xmin) / degrees_per_tile)
+    num_rows = round((ymax - ymin) / degrees_per_tile)
+    overlapping = set()
+    for part in flatten_polygons(bounds):
+        pxmin, pxmax, pymin, pymax = part.GetEnvelope()
+        # Pad by one tile so parts that only touch a tile edge are still tested
+        i0 = max(0, math.floor((pxmin - xmin) / degrees_per_tile) - 1)
+        i1 = min(num_cols - 1, math.floor((pxmax - xmin) / degrees_per_tile) + 1)
+        j0 = max(0, math.floor((pymin - ymin) / degrees_per_tile) - 1)
+        j1 = min(num_rows - 1, math.floor((pymax - ymin) / degrees_per_tile) + 1)
+        for j in range(j0, j1 + 1):
+            for i in range(i0, i1 + 1):
+                if (i, j) in overlapping:
+                    continue
+                polybox = polygon_for_tile(xmin + i * degrees_per_tile, ymin + j * degrees_per_tile,
+                                           degrees_per_tile, degrees_per_tile)
+                if polybox.Intersects(part):
+                    overlapping.add((i, j))
+    return overlapping
+
 def get_extent(ds):
     """ Return list of corner coordinates from a gdal Dataset """
     xmin, xpixel, _, ymax, _, ypixel = ds.GetGeoTransform()
@@ -337,16 +379,22 @@ def main():
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     pool = Pool(args.threads, initializer=init_pool)
 
+    # Find tiles that overlap data in the source
+    if not args.skip_boundary:
+        print("Finding tiles that overlap the boundary")
+        overlapping = tiles_overlapping(bounds, xmin, ymin, xmax, ymax, args.degrees_per_tile)
+
     print("Generating output tiles")
     # Extract tiles from input VRT
     process_args = []
     y = ymin
+    row = 0
     while y <= ymax - epsilon:
         x = xmin
+        col = 0
         while x <= xmax - epsilon:
             # Skip this tile if it doesn't overlap any data in the source
-            polybox = polygon_for_tile(x, y, args.degrees_per_tile, args.degrees_per_tile)
-            if args.skip_boundary or polybox.Intersects(bounds):
+            if args.skip_boundary or (col, row) in overlapping:
                 output_filename = os.path.join(args.tile_dir, filename_for_coordinates(x, y, args.degrees_per_tile))
                 # If input is in feet, will need to scale tile to meters
                 if args.input_units == "feet":
@@ -358,7 +406,9 @@ def main():
                                      args.degrees_per_tile, args.samples_per_tile))
             
             x += args.degrees_per_tile
+            col += 1
         y += args.degrees_per_tile
+        row += 1
 
     results = pool.map(process_tile, process_args)
     if any(map(lambda x: isinstance(x, KeyboardInterrupt), results)):
