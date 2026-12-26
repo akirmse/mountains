@@ -146,8 +146,10 @@ Tile *TileCache::loadWithoutCaching(double minLat, double minLng,
   for (auto i = 0; i < tile->height(); ++i) {
     firstCol[i] = tile->get(0, i);
   }
+  mLock.lock();
   mFirstRows[key] = firstRow;
   mFirstCols[key] = firstCol;
+  mLock.unlock();
   
   VLOG(1) << "Loaded tile at " << minLat << " " << minLng << " with max elevation " << tile->maxElevation();
 
