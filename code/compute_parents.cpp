@@ -119,6 +119,10 @@ int main(int argc, char **argv) {
   lineTree->build();
 
   FILE *file = fopen(outputFilename.c_str(), "wb");
+  if (file == nullptr) {
+    LOG(ERROR) << "Couldn't open output file " << outputFilename;
+    return 1;
+  }
   fprintf(file, "# Prominence and line parents generated at %s\n", getTimeString().c_str());
   fprintf(file, "# Command line: %s\n", commandLine.c_str());
   const CoordinateSystem &coords = divideTree->coordinateSystem();
