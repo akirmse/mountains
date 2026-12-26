@@ -226,12 +226,14 @@ int main(int argc, char **argv) {
   // Write KML
   ok = writeStringToOutputFile(outputFilename, "-divide_tree.kml", divideTree->getAsKml()) && ok;
 
+  // Pruning may remove the lowest saddle
+  Elevation seaLevel = unprunedIslandTree->seaLevel();
   delete unprunedIslandTree;
   unprunedIslandTree = nullptr;
 
   // Build new island tree on pruned divide tree to get final prominence values
   IslandTree *prunedIslandTree = new IslandTree(*divideTree);
-  prunedIslandTree->build(bathymetry);
+  prunedIslandTree->build(bathymetry, seaLevel);
   
   // Write final prominence value table
   string filename = outputFilename + ".txt";

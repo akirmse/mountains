@@ -30,6 +30,8 @@
 
 #include "divide_tree.h"
 
+#include <limits>
+
 class DivideTree;
 
 // In a prominence island tree, each peak (node) has as its parent a
@@ -50,7 +52,13 @@ public:
   explicit IslandTree(const DivideTree &divideTree);
 
   // If isBathymetry is true, don't assume sea level = 0.
-  void build(bool isBathymetry);
+  // seaLevel is a known upper bound for sea level in bathymetry, such as the
+  // value from the same tree before pruning.
+  void build(bool isBathymetry,
+             Elevation seaLevel = std::numeric_limits<Elevation>::max());
+
+  // Elevation that the highest point's prominence is measured from
+  Elevation seaLevel() const { return mSeaLevel; }
 
   bool writeToFile(const std::string &filename) const;
 
@@ -61,20 +69,21 @@ public:
 private:
   const DivideTree &mDivideTree;
   std::vector<Node> mNodes;
+  Elevation mSeaLevel = 0;
   
   void uninvertPeaks();
 
   // Sort peaks by increasing divide tree saddle elevation
   void uninvertSaddles();
 
-  void computeProminences(bool isBathymetry);
+  void computeProminences();
 
   void uninvertPeak(int nodeId);
   void uninvertSaddle(int nodeId);
 
   // Return the elevation of "sea level", i.e. the elevation used as the
   // base of the highest peak in the tree.
-  Elevation getSeaLevelValue(bool isBathymetry);
+  Elevation getSeaLevelValue(bool isBathymetry, Elevation seaLevel) const;
 
   // Indices start at 1; use these helper functions to deal with offset.
   const Peak &getPeak(int peakId) const;
