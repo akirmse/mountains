@@ -368,12 +368,13 @@ IsolationRecord IsolationFinder::checkNeighboringTile(double lat, double lng, co
     return IsolationRecord();
   }
   // Look in neighbor for nearest higher ground to close point
-  CoordinateSystem *tileCoordinateSystem = mFormat.coordinateSystemForOrigin(lat, lng);
+  std::unique_ptr<CoordinateSystem> tileCoordinateSystem(
+    mFormat.coordinateSystemForOrigin(lat, lng));
 
   Tile *neighbor = mCache->getOrLoad(lat, lng, *tileCoordinateSystem);
   if (neighbor != nullptr) {
     // TODO: This asssumes that neighbor tile has same size as this tile.  Could use lat/lng instead.
-    return findIsolation(neighbor, tileCoordinateSystem, peakLocation, seedCoords, elev);
+    return findIsolation(neighbor, tileCoordinateSystem.get(), peakLocation, seedCoords, elev);
   }
   return IsolationRecord();  // Nothing found
 }
