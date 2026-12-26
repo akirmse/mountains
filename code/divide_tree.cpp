@@ -747,20 +747,20 @@ void DivideTree::removePeak(int peakId, int neighborPeakId) {
       // highest neighboring saddle, which is somewhat expensive to
       // find.
       VLOG(3) << "Rare case of removing peak with no saddle to neighbor";
-      Elevation highestSaddleElevation = 0;
+      int highestSaddleId = Node::Null;
       // Saddle to parent?
       if (mNodes[peakId].parentId != Node::Null) {
         neighborPeakId = mNodes[peakId].parentId;
-        highestSaddleElevation = getSaddle(mNodes[peakId].saddleId).elevation;
+        highestSaddleId = mNodes[peakId].saddleId;
         saddleOwnerIsChild = false;
       }
       // Saddle from child?
       for (int nodeId = 1; nodeId < (int) mNodes.size(); ++nodeId) {
         const Node &node = mNodes[nodeId];
         if (node.parentId == peakId) {
-          Elevation elevation = getSaddle(node.saddleId).elevation;
-          if (elevation > highestSaddleElevation) {
-            highestSaddleElevation = elevation;
+          if (highestSaddleId == Node::Null ||
+              getSaddle(node.saddleId).elevation > getSaddle(highestSaddleId).elevation) {
+            highestSaddleId = node.saddleId;
             neighborPeakId = nodeId;
             saddleOwnerIsChild = true;
           }
