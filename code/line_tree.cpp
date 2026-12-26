@@ -236,6 +236,12 @@ void LineTree::computeOnMapSaddleProminence() {
     // our parent at first higher peak.
     if (startingPeakId != nodeId) {  // Can happen if node is top of tree
       reversePath(startingPeakId, lowestSaddleOwner);
+      // With no runoff to lead to higher ground, we're the top of the tree
+      if (runoffIndex == Node::Null &&
+          getPeak(nodeId).elevation < getPeak(startingPeakId).elevation) {
+        mNodes[startingPeakId].parentId = Node::Null;
+        continue;
+      }
       mNodes[startingPeakId].parentId = nodeId;
 
       // This very rare case can happen if the top of the tree is next to a low
