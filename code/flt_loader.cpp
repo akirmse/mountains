@@ -195,10 +195,11 @@ string FltLoader::getFltFilename(double minLat, double minLng, const FileFormat 
     break;
 
   case FileFormat::Value::CUSTOM: {
-    int upperLatInt = static_cast<int>(upperLat);  // Watch out for "minus 0"
+    int upperLatInt = static_cast<int>(upperLat);
     int minLngInt = static_cast<int>(minLng);
     snprintf(buf, sizeof(buf), "tile_%s%02dx%02d_%s%03dx%02d.flt",
-             (upperLatInt >= 0) ? "" : "-",
+             // -0.1 needs a minus sign, but "minus 0" must not have one
+             (std::round(100 * upperLat) >= 0) ? "" : "-",
              abs(upperLatInt),
              fractionalDegree(upperLat),
              (minLng >= 0) ? "" : "-",
