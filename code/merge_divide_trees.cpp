@@ -59,8 +59,11 @@ static bool writeStringToOutputFile(const string &base, const string &fname, con
     LOG(ERROR) << "Couldn't open output file " << filename;
     return false;
   }
-  fprintf(file, "%s", str.c_str());
-  fclose(file);
+  bool ok = fwrite(str.data(), 1, str.size(), file) == str.size();
+  if (fclose(file) != 0 || !ok) {
+    LOG(ERROR) << "Couldn't write output file " << filename;
+    return false;
+  }
   return true;
 }
 
@@ -214,12 +217,14 @@ int main(int argc, char **argv) {
   
   // Write .dvt
   string outputFilename = argv[0];
+  bool ok = true;
   if (!divideTree->writeToFile(outputFilename + ".dvt")) {
     LOG(ERROR) << "Failed to write merged divide tree to " << outputFilename;
+    ok = false;
   }
 
   // Write KML
-  writeStringToOutputFile(outputFilename, "-divide_tree.kml", divideTree->getAsKml());
+  ok = writeStringToOutputFile(outputFilename, "-divide_tree.kml", divideTree->getAsKml()) && ok;
 
   delete unprunedIslandTree;
   unprunedIslandTree = nullptr;
@@ -256,10 +261,14 @@ int main(int argc, char **argv) {
               nodes[i].prominence * elevationScale);
     }
   }
-  fclose(file);
+  ok = !ferror(file) && ok;
+  if (fclose(file) != 0 || !ok) {
+    LOG(ERROR) << "Not all output was written";
+    ok = false;
+  }
 
   delete divideTree;
   delete prunedIslandTree;
   
-  return 0;
+  return ok ? 0 : 1;
 }

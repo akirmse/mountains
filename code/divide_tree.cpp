@@ -395,8 +395,8 @@ bool DivideTree::writeToFile(const std::string &filename) const {
     fprintf(file, "E,%d,%d\n", index++, peakId);
   }
 
-  fclose(file);
-  return true;
+  bool ok = !ferror(file);
+  return fclose(file) == 0 && ok;
 }
 
 DivideTree *DivideTree::readFromFile(const std::string &filename) {

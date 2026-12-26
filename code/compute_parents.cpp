@@ -218,5 +218,11 @@ int main(int argc, char **argv) {
   delete lineTree;
   delete divideTree;
   
+  bool ok = !ferror(file);
+  if (fclose(file) != 0 || !ok) {
+    LOG(ERROR) << "Couldn't write output file " << outputFilename;
+    return 1;
+  }
+
   return 0;
 }
