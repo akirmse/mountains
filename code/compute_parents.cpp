@@ -192,7 +192,7 @@ int main(int argc, char **argv) {
       LatLng promParentPos = coords.getLatLng(promParentPeak.location);
       promParentLat = promParentPos.latitude();
       promParentLng = promParentPos.longitude();
-      promParentProm = islandNodes[parentId].prominence;
+      promParentProm = islandNodes[promParentId].prominence;
     }
     
     if (lineParentId == DivideTree::Node::Null) {
