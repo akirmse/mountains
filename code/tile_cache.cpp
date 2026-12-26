@@ -147,8 +147,14 @@ Tile *TileCache::loadWithoutCaching(double minLat, double minLng,
     firstCol[i] = tile->get(0, i);
   }
   mLock.lock();
-  mFirstRows[key] = firstRow;
-  mFirstCols[key] = firstCol;
+  if (mFirstRows.find(key) == mFirstRows.end()) {
+    mFirstRows[key] = firstRow;
+    mFirstCols[key] = firstCol;
+  } else {
+    // Another thread may be using the arrays we already have, so keep those
+    delete [] firstRow;
+    delete [] firstCol;
+  }
   mLock.unlock();
   
   VLOG(1) << "Loaded tile at " << minLat << " " << minLng << " with max elevation " << tile->maxElevation();
