@@ -45,7 +45,7 @@ public:
   typedef uint64 Value;
   
   Offsets(Coord x, Coord y) {
-    mValue = (((uint64) y) << (8 * sizeof(Coord))) | ((uint64) x);
+    mValue = (((uint64) y) << (8 * sizeof(Coord))) | ((uint32) x);
   }
 
   explicit Offsets(Value value) {
