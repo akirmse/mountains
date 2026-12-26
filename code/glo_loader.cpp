@@ -56,7 +56,9 @@ Tile *GloLoader::loadTile(const std::string &directory, double minLat, double mi
     return nullptr;
   }
 
-  const int inputWidth = getWidthForLatitude(minLat);
+  // Our caller moves minLat slightly away from 0, which would put a tile on the
+  // southern edge of a band (like S50) in the next band.
+  const int inputWidth = getWidthForLatitude(round(minLat));
   const int inputHeight = 3600;
   int num_raw_samples = inputWidth * inputHeight;
   
