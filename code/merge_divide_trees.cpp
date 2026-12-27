@@ -145,6 +145,13 @@ int main(int argc, char **argv) {
       LOG(ERROR) << "Failed to load divide tree from " << inputFilename;
       return 1;
     }
+    // If all trees are compatible with the first one, they're compatible with each other
+    if (!trees.empty() &&
+        !newTree->coordinateSystem().compatibleWith(trees[0]->coordinateSystem())) {
+      LOG(ERROR) << "Can't merge " << inputFilename << " with " << argv[1]
+                 << " because they have different resolutions or UTM zones";
+      return 1;
+    }
     trees.push_back(newTree);
   }
 
