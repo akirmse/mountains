@@ -120,7 +120,7 @@ int main(int argc, char **argv) {
 
   FILE *file = fopen(outputFilename.c_str(), "wb");
   fprintf(file, "# Prominence and line parents generated at %s\n", getTimeString().c_str());
-  fprintf(file, "Command line: %s\n", commandLine.c_str());
+  fprintf(file, "# Command line: %s\n", commandLine.c_str());
   const CoordinateSystem &coords = divideTree->coordinateSystem();
   const vector<DivideTree::Node> &divideNodes = divideTree->nodes();
   const vector<IslandTree::Node> &islandNodes = islandTree->nodes();
