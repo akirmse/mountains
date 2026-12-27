@@ -28,10 +28,9 @@
 #include "utm.h"
 
 #include <cassert>
-#include <vector>
+#include <cstdio>
 
 using std::string;
-using std::vector;
 
 UtmCoordinateSystem::UtmCoordinateSystem(int zone, int minX, int minY, int maxX, int maxY,
                                          double metersPerSample) {
@@ -122,19 +121,12 @@ string UtmCoordinateSystem::toString() const {
 }
 
 CoordinateSystem *UtmCoordinateSystem::fromString(const string &str) {
-  vector<string> elements;
-  split(str, ',', elements);
-
-  if (elements.size() < 7 || elements[0] != "U") {
+  int zone, minX, minY, maxX, maxY;
+  float metersPerSample;
+  if (sscanf(str.c_str(), "U,%d,%d,%d,%d,%d,%f", &zone, &minX, &minY, &maxX, &maxY,
+             &metersPerSample) != 6) {
     return nullptr;
   }
-
-  int zone = stoi(elements[1]);
-  int minX = stoi(elements[2]);
-  int minY = stoi(elements[3]);
-  int maxX = stoi(elements[4]);
-  int maxY = stoi(elements[5]);
-  float metersPerSample = stof(elements[6]);
   VLOG(2) << "Got min x/y " << minX << " " << minY;
 
   if (metersPerSample <= 0) {
