@@ -232,8 +232,11 @@ int main(int argc, char **argv) {
         fileFormat->coordinateSystemForOrigin(lat, wrappedLng, utmZone));
 
       // Skip tiles that don't intersect filtering polygon
+      // (its longitudes may be on either side of the antimeridian)
       if (!filter.intersects(lat, lat + degreesAcross,
-                             lng, lng + degreesAcross)) {
+                             lng, lng + degreesAcross) &&
+          !filter.intersects(lat, lat + degreesAcross,
+                             wrappedLng, wrappedLng + degreesAcross)) {
         VLOG(3) << "Skipping tile that doesn't intersect polygon " << lat << " " << lng;
       } else {
         // Actually calculate prominence
