@@ -51,6 +51,9 @@ std::vector<std::string> &split(const std::string &s,
 
 std::string getTempDir();
 
+// Returns a new directory name inside the temp dir on each call.  Doesn't create it.
+std::string getUniqueTempDirName();
+
 // Returns current time and time like "2017-04-14 16:26:15"
 std::string getTimeString();
 

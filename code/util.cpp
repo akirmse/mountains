@@ -23,7 +23,9 @@
  */
 
 #include "util.h"
+#include <atomic>
 #include <ctime>
+#include <random>
 #include <sstream>
 #ifdef PLATFORM_WINDOWS
 #include <io.h>
@@ -83,6 +85,14 @@ string getTempDir() {
    GetTempPath(PATH_MAX, path);
    return path;
 #endif
+}
+
+string getUniqueTempDirName() {
+  // The random number keeps separate processes apart
+  static const string prefix = getTempDir() + "/mountains-" +
+    std::to_string(std::random_device()()) + "-";
+  static std::atomic<int> counter(0);
+  return prefix + std::to_string(counter++);
 }
 
 string getTimeString() {

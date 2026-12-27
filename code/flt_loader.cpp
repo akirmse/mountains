@@ -26,6 +26,8 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <filesystem>
+#include <system_error>
 
 using std::string;
 
@@ -136,7 +138,8 @@ Tile *FltLoader::loadFromNEDZipFileInternal(const std::string &directory,
     return nullptr;
   }
   
-  string tempDirectory = getTempDir();
+  // Other threads may be reading the same tile, so don't share the temp file
+  string tempDirectory = getUniqueTempDirName();
   string fltFilename = getFltFilename(minLat, minLng, mFormat);
 
   // Unzip flt file from zip to temp dir
@@ -154,9 +157,9 @@ Tile *FltLoader::loadFromNEDZipFileInternal(const std::string &directory,
   
   Tile *tile = loadFromFltFile(tempDirectory, minLat, minLng);
 
-  // Delete temp file
-  string fltFullFilename = tempDirectory + "/" + fltFilename;
-  remove(fltFullFilename.c_str());
+  // Delete temp directory and the file in it, ignoring errors
+  std::error_code error;
+  std::filesystem::remove_all(tempDirectory, error);
   
   return tile;  
 }
