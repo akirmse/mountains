@@ -371,10 +371,10 @@ IsolationRecord IsolationFinder::checkNeighboringTile(double lat, double lng, co
   std::unique_ptr<CoordinateSystem> tileCoordinateSystem(
     mFormat.coordinateSystemForOrigin(lat, lng));
 
-  Tile *neighbor = mCache->getOrLoad(lat, lng, *tileCoordinateSystem);
+  std::shared_ptr<Tile> neighbor = mCache->getOrLoad(lat, lng, *tileCoordinateSystem);
   if (neighbor != nullptr) {
     // TODO: This asssumes that neighbor tile has same size as this tile.  Could use lat/lng instead.
-    return findIsolation(neighbor, tileCoordinateSystem.get(), peakLocation, seedCoords, elev);
+    return findIsolation(neighbor.get(), tileCoordinateSystem.get(), peakLocation, seedCoords, elev);
   }
   return IsolationRecord();  // Nothing found
 }

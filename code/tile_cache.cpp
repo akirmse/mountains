@@ -50,15 +50,15 @@ TileCache::~TileCache() {
   }
 }
 
-Tile *TileCache::getOrLoad(double minLat, double minLng,
-                           const CoordinateSystem &coordinateSystem) {
+std::shared_ptr<Tile> TileCache::getOrLoad(double minLat, double minLng,
+                                           const CoordinateSystem &coordinateSystem) {
   // In cache?
   int key = makeCacheKey(minLat, minLng);
-  Tile *tile = nullptr;
+  std::shared_ptr<Tile> tile;
   
   mLock.lock();
   if (mCache.exists(key)) {
-    tile = mCache.get(key);
+    tile = *mCache.get(key);
   }
   mLock.unlock();
 
@@ -67,7 +67,7 @@ Tile *TileCache::getOrLoad(double minLat, double minLng,
   }
 
   // Not in cache; load it
-  tile = loadWithoutCaching(minLat, minLng, coordinateSystem);
+  tile.reset(loadWithoutCaching(minLat, minLng, coordinateSystem));
   
   // Add to cache
   mLock.lock();
@@ -75,7 +75,12 @@ Tile *TileCache::getOrLoad(double minLat, double minLng,
     // No terrain => max elevation 0
     mMaxElevations[key] = 0;
   } else {
-    mCache.put(key, tile);
+    if (mCache.exists(key)) {
+      // Another thread loaded this tile in the meantime; use that one
+      tile = *mCache.get(key);
+    } else {
+      mCache.put(key, new std::shared_ptr<Tile>(tile));
+    }
 
     mMaxElevations[key] = tile->maxElevation();
   }
