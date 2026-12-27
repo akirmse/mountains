@@ -231,6 +231,10 @@ int main(int argc, char **argv) {
   // Write final prominence value table
   string filename = outputFilename + ".txt";
   FILE *file = fopen(filename.c_str(), "wb");
+  if (file == nullptr) {
+    LOG(ERROR) << "Couldn't open output file " << filename;
+    return 1;
+  }
   const CoordinateSystem &coords = divideTree->coordinateSystem();
   const vector<IslandTree::Node> &nodes = prunedIslandTree->nodes();
   const vector<Peak> &peaks = divideTree->peaks();
