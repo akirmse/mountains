@@ -39,12 +39,16 @@ static const float COPERNICUS_NODATA_ELEVATION = -32767.0f;
 static const float ALOSWORLD3D_NODATA_ELEVATION = -9999.0f;
 
 Tile *GloLoader::loadTile(const std::string &directory, double minLat, double minLng) {
+  // GLO tile corners are at whole degrees
+  const int minLatInt = static_cast<int>(round(minLat));
+  const int minLngInt = static_cast<int>(round(minLng));
+
   char buf[100];
   snprintf(buf, sizeof(buf), "Copernicus_DSM_COG_10_%c%02d_00_%c%03d_00_DEM.flt",
-           (minLat >= 0) ? 'N' : 'S',
-           abs(static_cast<int>(minLat)),
-           (minLng >= 0) ? 'E' : 'W',
-           abs(static_cast<int>(minLng)));
+           (minLatInt >= 0) ? 'N' : 'S',
+           abs(minLatInt),
+           (minLngInt >= 0) ? 'E' : 'W',
+           abs(minLngInt));
   string filename(buf);
   if (!directory.empty()) {
     filename = directory + "/" + filename;
@@ -56,7 +60,7 @@ Tile *GloLoader::loadTile(const std::string &directory, double minLat, double mi
     return nullptr;
   }
 
-  const int inputWidth = getWidthForLatitude(minLat);
+  const int inputWidth = getWidthForLatitude(minLatInt);
   const int inputHeight = 3600;
   int num_raw_samples = inputWidth * inputHeight;
   
@@ -136,7 +140,7 @@ Tile *GloLoader::loadTile(const std::string &directory, double minLat, double mi
   return tile;  
 }
 
-int GloLoader::getWidthForLatitude(double minLat) const {
+int GloLoader::getWidthForLatitude(int minLat) const {
   // See table at
   // https://copernicus-dem-30m.s3.amazonaws.com/readme.html
   if (minLat >= 85 || minLat < -85) {
