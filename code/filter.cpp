@@ -27,6 +27,7 @@
 #include "util.h"
 
 #include <fstream>
+#include <sstream>
 
 
 using std::string;
@@ -48,47 +49,40 @@ bool Filter::addPolygonsFromKml(const string &filename) {
     return false;
   }
 
-  bool inCoordinates = false;
-  string line;
-  vector<LatLng> polygon;
-  while (file.good()) {
-    std::getline(file, line);
+  std::stringstream contents;
+  contents << file.rdbuf();
+  const string kml = contents.str();
 
-    // Try to parse coordinates all on one line, or one line at a time
-    const char *coordinates_tag = "<coordinates>";
-    auto pos = line.find(coordinates_tag);
-    if (pos != string::npos) {
-      inCoordinates = true;
-      line = line.substr(pos + strlen(coordinates_tag));
+  const string startTag = "<coordinates>";
+  const string endTag = "</coordinates>";
+  size_t pos = 0;
+  while ((pos = kml.find(startTag, pos)) != string::npos) {
+    pos += startTag.size();
+    size_t end = kml.find(endTag, pos);
+    if (end == string::npos) {
+      break;
     }
 
-    bool endFound = false;
-    if (inCoordinates) {
-      // Look for </coordinates> on same line
-      pos = line.find("</coordinates>");
-      auto coordsStr = line;
-      if (pos != string::npos) {
-        coordsStr = line.substr(0, pos);
-        endFound = true;
-      } 
-      vector<string> pointText;
-      vector<string> elements;
-      split(coordsStr, ' ', pointText);
-      for (const string &eachPoint : pointText) {
-        split(eachPoint, ',', elements);
-        if (elements.size() >= 2) {
-          double lat = stod(elements[1]);  // note order in KML
-          double lng = stod(elements[0]);
-          polygon.push_back(LatLng(lat, lng));
-        }
+    // Points are separated by any whitespace
+    vector<LatLng> polygon;
+    std::stringstream points(kml.substr(pos, end - pos));
+    string point;
+    vector<string> elements;
+    while (points >> point) {
+      split(point, ',', elements);
+      if (elements.size() >= 2) {
+        double lat = stod(elements[1]);  // note order in KML
+        double lng = stod(elements[0]);
+        polygon.push_back(LatLng(lat, lng));
       }
     }
+    mPolygons.push_back(polygon);
+    pos = end;
+  }
 
-    if (endFound || line.find("</coordinates>") != string::npos) {
-      inCoordinates = false;
-      mPolygons.push_back(polygon);
-      polygon.clear();
-    } 
+  if (mPolygons.empty()) {
+    printf("No polygons in %s\n", filename.c_str());
+    return false;
   }
 
   size_t numPoints = 0;
