@@ -23,7 +23,7 @@
  */
 
 #include "isolation_results.h"
-#include <limits.h>
+#include <stdio.h>
 
 using std::string;
 using std::vector;
@@ -95,7 +95,7 @@ IsolationResults *IsolationResults::loadFromFile(const string &directory, double
 }
 
 string IsolationResults::filenameForCoordinates(double lat, double lng) {
-  char filename[PATH_MAX];
+  char filename[100];
   // TODO: Maybe support sub-degree tiles one day, if anyone cares
   snprintf(filename, sizeof(filename), "isolation-%02d-%03d.txt",
            static_cast<int>(lat), static_cast<int>(lng));
