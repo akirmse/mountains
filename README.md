@@ -380,6 +380,8 @@ Database and book with all mountains over 1000m of prominence: https://worldribu
 
 SIGGRAPH paper using prominence to synthesize artificial mountains: https://dl.acm.org/doi/10.1145/3355089.3356535
 
+The [ARidade](https://aridade.com/) app calculated prominence to help line-of-sight calculations.
+
 ## More information
 
 Explanations of what these calculations are about are at
