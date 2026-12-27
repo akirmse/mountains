@@ -706,10 +706,13 @@ void DivideTree::spliceTwoRunoffs(int index1, int index2, unordered_set<int> *re
     // false peaks along the tile edge.  If the runoff is inside
     // a peak area, then either the peak should also appear on the
     // other side of the boundary, or it's bogus.  Either way,
-    // it's safe to remove one side.
-    if (mRunoffs[index1].insidePeakArea) {
+    // it's safe to remove one side.  The exception is when pruning has
+    // already removed the peak on the other side in favor of a lower one.
+    if (mRunoffs[index1].insidePeakArea &&
+        getPeak(peak1).elevation <= getPeak(peak2).elevation) {
       removePeak(mRunoffEdges[index1], mRunoffEdges[index2]);
-    } else if (mRunoffs[index2].insidePeakArea) {
+    } else if (mRunoffs[index2].insidePeakArea &&
+               getPeak(peak2).elevation <= getPeak(peak1).elevation) {
       removePeak(mRunoffEdges[index2], mRunoffEdges[index1]);
     }
   }
