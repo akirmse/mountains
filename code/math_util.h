@@ -27,12 +27,14 @@
 
 #include <math.h>
 
+constexpr double kPi = 3.14159265358979323846;
+
 inline double degToRad(double degrees) {
-  return degrees * M_PI / 180;
+  return degrees * kPi / 180;
 }
 
 inline double radToDeg(double radians) {
-   return radians / M_PI * 180.0;
+   return radians / kPi * 180.0;
 }
 
 #endif  // _MATH_UTIL_H_
