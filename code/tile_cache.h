@@ -30,6 +30,7 @@
 #include "tile.h"
 #include "tile_loading_policy.h"
 
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -42,8 +43,10 @@ public:
 
   ~TileCache();
 
-  // Retrieve the tile with the given minimum lat/lng, loading it from disk if necessary
-  Tile *getOrLoad(double minLat, double minLng, const CoordinateSystem &coordinateSystem);
+  // Retrieve the tile with the given minimum lat/lng, loading it from disk if necessary.
+  // The tile stays valid for as long as the caller holds the result, even if it's evicted.
+  std::shared_ptr<Tile> getOrLoad(double minLat, double minLng,
+                                  const CoordinateSystem &coordinateSystem);
 
   // Load the tile from disk without caching it
   Tile *loadWithoutCaching(double minLat, double minLng,
@@ -64,7 +67,9 @@ public:
 private:
 
   std::mutex mLock;
-  lru_cache<int, Tile *> mCache;
+  // The cache deletes a value when it evicts it.  Here that drops only the cache's
+  // reference, so a tile that another thread is still using stays alive.
+  lru_cache<int, std::shared_ptr<Tile> *> mCache;
   TileLoadingPolicy *mLoadingPolicy;
   // Map of encoded lat/lng to max elevation in that tile
   std::unordered_map<int, Elevation> mMaxElevations;
