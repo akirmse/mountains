@@ -28,6 +28,7 @@
 #include "utm.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 
 using std::string;
@@ -86,8 +87,8 @@ Offsets UtmCoordinateSystem::offsetsTo(const CoordinateSystem &that) {
     assert(false && "offsetsTo can only operate on CoordinateSystems of the same type");
   }
 
-  int dx = static_cast<int>((mMinX - other->mMinX) * mMetersPerSample);
-  int dy = static_cast<int>((other->mMaxY - mMaxY) * mMetersPerSample);
+  int dx = static_cast<int>(std::round((mMinX - other->mMinX) / mMetersPerSample));
+  int dy = static_cast<int>(std::round((other->mMaxY - mMaxY) / mMetersPerSample));
   return Offsets(dx, dy);
 }
 
