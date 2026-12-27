@@ -43,6 +43,10 @@ bool Filter::addPolygonsFromKml(const string &filename) {
   }
 
   std::ifstream file(filename);
+  if (!file.is_open()) {
+    printf("Can't open polygon file %s\n", filename.c_str());
+    return false;
+  }
 
   bool inCoordinates = false;
   string line;

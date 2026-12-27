@@ -101,6 +101,10 @@ int main(int argc, char **argv) {
   }
 
   std::ifstream inputFile(inputFilename);
+  if (!inputFile.is_open()) {
+    printf("Can't open input file %s\n", inputFilename.c_str());
+    exit(1);
+  }
   std::ofstream outputFile(outputFilename);
   
   string line;
