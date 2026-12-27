@@ -30,12 +30,6 @@
 #include <map>
 #include <unordered_set>
 
-float feetToMeters(float feet);
-float metersToFeet(float meters);
-
-// Trim whitespace from the start and end of the string, return a new string
-std::string trim(const std::string &s);
-
 // Adjust the given coordinate by an epsilon value away from 0, so that truncation
 // to int doesn't give incorrect values to due floating-point imprecision.
 double adjustCoordinate(double coordinate);
@@ -57,7 +51,7 @@ std::string getUniqueTempDirName();
 // Returns current time and time like "2017-04-14 16:26:15"
 std::string getTimeString();
 
-// Returns true if file exists and is readable.
+// Returns true if file exists.
 bool fileExists(const std::string &filename);
 
 // Remove the first instance of any (key, value) mapping from the given multimap
