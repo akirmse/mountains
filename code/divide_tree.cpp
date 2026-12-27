@@ -31,6 +31,7 @@
 #include "util.h"
 
 #include <assert.h>
+#include <stdio.h>
 #include <fstream>
 #include <unordered_map>
 
@@ -415,7 +416,6 @@ DivideTree *DivideTree::readFromFile(const std::string &filename) {
   bool coordinateSystemRead = false;
   std::unique_ptr<CoordinateSystem> coordinateSystem;
   string line;
-  vector<string> elements;
   while (file.good()) {
     std::getline(file, line);
     // Skip blank lines and comments
@@ -435,51 +435,96 @@ DivideTree *DivideTree::readFromFile(const std::string &filename) {
       continue;
     }
 
-    split(line, ',', elements);
-    switch (elements[0][0]) {
+    // The %c at the end of each format matches only if there's something extra on the line
+    const char *str = line.c_str();
+    int index = 0;
+    int expectedIndex = 0;  // Each type of line is numbered sequentially
+    int x, y;
+    Elevation elevation;
+    char extra;
+    bool valid = false;
+    switch (line[0]) {
     case 'P':
-      if (elements.size() != 5) {
-        return nullptr;
+      valid = sscanf(str, "P,%d,%d,%d,%f %c", &index, &x, &y, &elevation, &extra) == 4;
+      if (valid) {
+        peaks.push_back(Peak(Offsets(x, y), elevation));
+        expectedIndex = static_cast<int>(peaks.size());  // 1-indexed
       }
-      peaks.push_back(Peak(Offsets(stoi(elements[2]), stoi(elements[3])),
-                           stof(elements[4])));
       break;
     case 'S': {
-      if (elements.size() != 6) {
-        return nullptr;
+      char type;
+      valid = sscanf(str, "S,%d,%c,%d,%d,%f %c", &index, &type, &x, &y, &elevation, &extra) == 5;
+      if (valid) {
+        Saddle saddle(Offsets(x, y), elevation);
+        saddle.type = Saddle::typeFromChar(type);
+        saddles.push_back(saddle);
+        expectedIndex = static_cast<int>(saddles.size());  // 1-indexed
       }
-      Saddle saddle(Offsets(stoi(elements[3]), stoi(elements[4])), stof(elements[5]));
-      saddle.type = Saddle::typeFromChar(elements[2][0]);
-      saddles.push_back(saddle);
       break;
     }
     case 'R': {
-      if (elements.size() != 7) {
-        return nullptr;
+      int filledQuadrants, insidePeakArea;
+      valid = sscanf(str, "R,%d,%d,%d,%f,%d,%d %c", &index, &x, &y, &elevation,
+                     &filledQuadrants, &insidePeakArea, &extra) == 6;
+      if (valid) {
+        expectedIndex = static_cast<int>(runoffs.size());
+        Runoff runoff(Offsets(x, y), elevation, filledQuadrants);
+        runoff.insidePeakArea = (insidePeakArea == 1);
+        runoffs.push_back(runoff);
       }
-      Runoff runoff(Offsets(stoi(elements[2]), stoi(elements[3])), stof(elements[4]),
-                    stoi(elements[5]));
-      runoff.insidePeakArea = (elements[6] == "1");
-      runoffs.push_back(runoff);
       break;
     }
     case 'N':
-      if (elements.size() != 4) {
-        return nullptr;
-      }
-      node.parentId = stoi(elements[2]);
-      node.saddleId = stoi(elements[3]);
-      if (node.parentId != Node::Null && node.saddleId == Node::Null) {
-        LOG(ERROR) << "Bad saddle ID " << node.saddleId;
-      } else {
+      valid = sscanf(str, "N,%d,%d,%d %c", &index, &node.parentId, &node.saddleId, &extra) == 3;
+      if (valid) {
+        expectedIndex = static_cast<int>(nodes.size());
         nodes.push_back(node);
       }
       break;
-    case 'E':
-      if (elements.size() != 3) {
-        return nullptr;
+    case 'E': {
+      int peakId;
+      valid = sscanf(str, "E,%d,%d %c", &index, &peakId, &extra) == 2;
+      if (valid) {
+        expectedIndex = static_cast<int>(runoffEdges.size());
+        runoffEdges.push_back(peakId);
       }
-      runoffEdges.push_back(stoi(elements[2]));
+      break;
+    }
+    }
+
+    if (!valid) {
+      LOG(ERROR) << "Invalid line in " << filename << ": " << line;
+      return nullptr;
+    }
+
+    if (index != expectedIndex) {
+      LOG(ERROR) << "Missing line in " << filename << " before: " << line;
+      return nullptr;
+    }
+  }
+
+  // There's an extra, empty node at the start
+  if (!coordinateSystemRead || nodes.size() != peaks.size() + 1 ||
+      runoffEdges.size() != runoffs.size()) {
+    LOG(ERROR) << "Missing lines in " << filename;
+    return nullptr;
+  }
+
+  // All IDs must refer to something in the file
+  auto isValidId = [](int id, size_t count) {
+    return id >= 1 && id <= static_cast<int>(count);
+  };
+  for (const Node &n : nodes) {
+    bool isRoot = n.parentId == Node::Null && n.saddleId == Node::Null;
+    if (!isRoot && !(isValidId(n.parentId, peaks.size()) && isValidId(n.saddleId, saddles.size()))) {
+      LOG(ERROR) << "Bad parent " << n.parentId << " or saddle " << n.saddleId << " in " << filename;
+      return nullptr;
+    }
+  }
+  for (int peakId : runoffEdges) {
+    if (!isValidId(peakId, peaks.size())) {
+      LOG(ERROR) << "Bad runoff peak " << peakId << " in " << filename;
+      return nullptr;
     }
   }
 

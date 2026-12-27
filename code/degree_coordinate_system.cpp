@@ -27,11 +27,10 @@
 #include "util.h"
 
 #include <cassert>
+#include <cstdio>
 #include <cmath>
-#include <vector>
 
 using std::string;
-using std::vector;
 
 DegreeCoordinateSystem::DegreeCoordinateSystem(double minLat, double minLng, double maxLat, double maxLng,
                                                int pixelsPerDegreeLat, int pixelsPerDegreeLng) {
@@ -122,22 +121,14 @@ CoordinateSystem *DegreeCoordinateSystem::fromString(const string &str) {
   double minLat = 0, minLng = 0, maxLat = 0, maxLng = 0;
   int samplesPerLat = 0, samplesPerLng = 0;
 
-  vector<string> elements;
-  split(str, ',', elements);
-
-  if (elements.size() < 5 || elements[0] != "G") {
+  int numRead = sscanf(str.c_str(), "G,%lf,%lf,%d,%d,%lf,%lf", &minLat, &minLng,
+                       &samplesPerLat, &samplesPerLng, &maxLat, &maxLng);
+  if (numRead < 4) {
     return nullptr;
   }
-  
-  minLat = stod(elements[1]);
-  minLng = stod(elements[2]);
-  samplesPerLat = stoi(elements[3]);
-  samplesPerLng = stoi(elements[4]);
+
   // Max lat/lng was added later for non-1x1 tile support
-  if (elements.size() >= 7) {
-    maxLat = stod(elements[5]);
-    maxLng = stod(elements[6]);
-  } else {
+  if (numRead < 6) {
     // Assume 1x1 tile for old DVT files
     maxLat = minLat + 1;
     maxLng = minLng + 1;
