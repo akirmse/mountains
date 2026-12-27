@@ -57,7 +57,11 @@ bool IsolationResults::save(const string &directory, double lat, double lng) con
             it.isolationKm);
   }
   
-  fclose(file);
+  bool ok = !ferror(file);
+  if (fclose(file) != 0 || !ok) {
+    printf("Couldn't write file %s\n", filename.c_str());
+    return false;
+  }
   return true;
 }
 

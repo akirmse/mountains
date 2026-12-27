@@ -71,12 +71,14 @@ bool ProminenceTask::run(double lat, double lng, const CoordinateSystem &coordin
   // Write full divide tree
   //
 
+  bool ok = true;
   if (mOptions.writeFullDivideTree) {
     if (!divideTree->writeToFile(getFilenamePrefix() + "-divide_tree.dvt")) {
       LOG(ERROR) << "Failed to save divide tree file";
+      ok = false;
     }
     if (mOptions.writeKml) {
-      writeStringToOutputFile("divide_tree.kml", divideTree->getAsKml());
+      ok = writeStringToOutputFile("divide_tree.kml", divideTree->getAsKml()) && ok;
     }
   }
   
@@ -97,24 +99,29 @@ bool ProminenceTask::run(double lat, double lng, const CoordinateSystem &coordin
   string pruned_name("divide_tree_pruned_" + std::to_string(int(mOptions.minProminence)));
   if (!divideTree->writeToFile(getFilenamePrefix() + "-" + pruned_name + ".dvt")) {
     LOG(ERROR) << "Failed to save pruned divide tree file";
+    ok = false;
   }
   if (mOptions.writeKml) {
-    writeStringToOutputFile(pruned_name + ".kml", divideTree->getAsKml());
+    ok = writeStringToOutputFile(pruned_name + ".kml", divideTree->getAsKml()) && ok;
   }
 
   delete divideTree;
 
-  return true;
+  return ok;
 }
 
 bool ProminenceTask::writeStringToOutputFile(const string &filename, const string &str) const {
   string fullFilename = getFilenamePrefix() + "-" + filename;
   FILE *file = fopen(fullFilename.c_str(), "wb");
   if (file == nullptr) {
+    LOG(ERROR) << "Couldn't open output file " << fullFilename;
     return false;
   }
-  fprintf(file, "%s", str.c_str());
-  fclose(file);
+  bool ok = fwrite(str.data(), 1, str.size(), file) == str.size();
+  if (fclose(file) != 0 || !ok) {
+    LOG(ERROR) << "Couldn't write output file " << fullFilename;
+    return false;
+  }
   return true;
 }
 

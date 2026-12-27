@@ -135,6 +135,10 @@ int main(int argc, char **argv) {
   }
 
   outputFile.close();
+  if (!outputFile) {
+    printf("Couldn't write output file %s\n", outputFilename.c_str());
+    exit(1);
+  }
   printf("Found %d points in polygon, %d points outside\n",
          numPointsInPolygon, numPointsNotInPolygon);
 }
