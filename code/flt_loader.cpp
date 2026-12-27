@@ -76,7 +76,7 @@ Tile *FltLoader::loadFromFltFile(const string &directory, double minLat, double 
   const int extraBorder = std::max(0, (rawSideLength - tileSideLength + 1) / 2);
   int num_raw_samples = rawSideLength * rawSideLength;
   
-  Elevation *samples = (Elevation *) malloc(sizeof(Elevation) * tileSideLength * tileSideLength);
+  Elevation *samples = new Elevation[tileSideLength * tileSideLength];
   float *inbuf = new float[num_raw_samples];
   
   Tile *retval = nullptr;
@@ -84,7 +84,7 @@ Tile *FltLoader::loadFromFltFile(const string &directory, double minLat, double 
   if (num_read != num_raw_samples) {
     fprintf(stderr, "Couldn't read tile file: %s, got %d samples expecting %d\n",
             filename.c_str(), num_read, num_raw_samples);
-    free(samples);
+    delete [] samples;
     samples = nullptr;
   } else {
     // Discard extra overlap so that just 1 pixel remains around the outsides.

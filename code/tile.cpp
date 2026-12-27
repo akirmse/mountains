@@ -43,7 +43,7 @@ Tile::Tile(int width, int height, Elevation *samples) {
 }
 
 Tile::~Tile() {
-  free(mSamples);
+  delete [] mSamples;
 }
 
 void Tile::flipElevations() {
