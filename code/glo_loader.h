@@ -38,7 +38,7 @@ public:
 
 private:
   // Width in samples for a tile at the given latitude
-  int getWidthForLatitude(double minLat) const;
+  int getWidthForLatitude(int minLat) const;
 };
 
 #endif  // _GLO_LOADER_H_
