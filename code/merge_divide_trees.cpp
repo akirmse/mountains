@@ -156,14 +156,16 @@ int main(int argc, char **argv) {
     vector<std::future<DivideTree *>> results;
     VLOG(1) << "Starting merge pass, # of remaining trees = " << trees.size();
     for (int i = 0; i < (int) trees.size() / 2; ++i) {
+      DivideTree *tree1 = trees[2 * i];
+      DivideTree *tree2 = trees[2 * i + 1];
       results.push_back(threadPool->enqueue([=] {
-            mergeTrees(trees[2 * i], trees[2 * i + 1]);
+            mergeTrees(tree1, tree2);
 
             // Nuke any basin saddles created during merge
-            trees[2 * i]->compact();
+            tree1->compact();
 
-            delete trees[2 * i + 1];
-            return trees[2 * i];
+            delete tree2;
+            return tree1;
           }));
     }
 
