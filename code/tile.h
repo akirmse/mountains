@@ -34,7 +34,7 @@
 class Tile {
 public:
 
-  // Tile takes ownership of samples, which will be deallocated later via free().
+  // Tile takes ownership of samples, which will be deallocated later via delete [].
   Tile(int width, int height, Elevation *samples);
   ~Tile();
   

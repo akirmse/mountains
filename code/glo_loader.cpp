@@ -116,7 +116,7 @@ Tile *GloLoader::loadTile(const std::string &directory, double minLat, double mi
     inbuf = square;
   }
 
-  Elevation *samples = (Elevation *) malloc(sizeof(Elevation) * outputWidth * outputHeight);
+  Elevation *samples = new Elevation[outputWidth * outputHeight];
   // Discard extra overlap so that just 1 pixel remains around the outsides.
   // Overwrites samples array in-place
   for (int i = 0; i < outputHeight; ++i) {

@@ -83,7 +83,7 @@ Tile *HgtLoader::loadTile(const std::string &directory, double minLat, double mi
     fprintf(stderr, "Couldn't read tile file: %s, got %d samples expecting %d\n",
             filename.c_str(), samples_read, num_samples);
   } else {
-    Elevation *samples = (Elevation *) malloc(sizeof(Elevation) * num_samples);
+    Elevation *samples = new Elevation[num_samples];
     // SRTM data is in big-endian order; convert to Elevation
     for (int i = 0; i < num_samples; ++i) {
       int16 elevation = swapByteOrder16(inbuf[i]);
