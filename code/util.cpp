@@ -25,12 +25,13 @@
 #include "util.h"
 #include <atomic>
 #include <ctime>
+#include <filesystem>
 #include <random>
 #include <sstream>
+#include <system_error>
 #ifdef PLATFORM_WINDOWS
 #include <io.h>
 #define R_OK 0
-#include <windows.h>
 #endif
 #ifdef PLATFORM_LINUX
 #include <unistd.h>
@@ -78,13 +79,10 @@ std::vector<string> &split(const string &s,
 }
 
 string getTempDir() {
-#ifdef PLATFORM_LINUX
-   return "/tmp";
-#elif PLATFORM_WINDOWS
-   char path[PATH_MAX];
-   GetTempPath(PATH_MAX, path);
-   return path;
-#endif
+  std::error_code error;
+  auto path = std::filesystem::temp_directory_path(error);
+  // Fall back to the current directory
+  return error ? "." : path.string();
 }
 
 string getUniqueTempDirName() {

@@ -31,7 +31,6 @@
 
 #include "easylogging++.h"
 
-#include <limits.h>
 #include <stdio.h>
 #include <cmath>
 #include <memory>
@@ -126,7 +125,7 @@ bool ProminenceTask::writeStringToOutputFile(const string &filename, const strin
 }
 
 string ProminenceTask::getFilenamePrefix() const {
-  char filename[PATH_MAX];
+  char filename[100];
 
   // Deal with floating point imprecision
   auto lat = adjustCoordinate(mCurrentLatitude);

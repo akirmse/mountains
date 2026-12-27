@@ -144,10 +144,10 @@ Tile *FltLoader::loadFromNEDZipFileInternal(const std::string &directory,
 
   // Unzip flt file from zip to temp dir
 #ifdef PLATFORM_WINDOWS
-  string command = "7z x \"" + filename + "\" " + fltFilename + " -y -o" + tempDirectory
-    + " > nul";
+  string command = "7z x \"" + filename + "\" " + fltFilename + " -y -o\"" + tempDirectory
+    + "\" > nul";
 #else  
-  string command = "unzip -o \"" + filename + "\" " + fltFilename + " -d " + tempDirectory;
+  string command = "unzip -o \"" + filename + "\" " + fltFilename + " -d \"" + tempDirectory + "\"";
 #endif
   VLOG(2) << "Unzip command is " << command;
   int retval = system(command.c_str());
