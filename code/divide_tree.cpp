@@ -164,6 +164,8 @@ void DivideTree::prune(Elevation minProminence, const IslandTree &islandTree) {
       const IslandTree::Node &iNode = islandTree.nodes()[peakId];
       if (deletedPeakIndices.find(peakId - 1) == deletedPeakIndices.end() &&
           iNode.prominence != IslandTree::Node::UnknownProminence &&
+          // The highest peak has no key saddle, so its prominence is only a convention
+          iNode.keySaddleId != IslandTree::Node::Null &&
           iNode.prominence < minProminence) {
         const auto range = neighbors.equal_range(peakId);
         if (range.first == range.second) {
