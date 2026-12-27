@@ -1,7 +1,7 @@
 #ifndef THREAD_POOL_H
 #define THREAD_POOL_H
 
-// From https://github.com/progschj/ThreadPool
+// Adapted from https://github.com/progschj/ThreadPool
 
 #include <vector>
 #include <queue>
@@ -12,13 +12,13 @@
 #include <future>
 #include <functional>
 #include <stdexcept>
+#include <type_traits>
 
 class ThreadPool {
 public:
   ThreadPool(size_t);
-  template<class F, class... Args>
-  auto enqueue(F&& f, Args&&... args)
-    -> std::future<typename std::result_of<F(Args...)>::type>;
+  template<class F>
+  auto enqueue(F&& f) -> std::future<std::invoke_result_t<F>>;
   ~ThreadPool();
 private:
   // need to keep track of threads so we can join them
@@ -61,15 +61,12 @@ inline ThreadPool::ThreadPool(size_t threads)
 }
 
 // add new work item to the pool
-template<class F, class... Args>
-auto ThreadPool::enqueue(F&& f, Args&&... args)
-  -> std::future<typename std::result_of<F(Args...)>::type>
+template<class F>
+auto ThreadPool::enqueue(F&& f) -> std::future<std::invoke_result_t<F>>
 {
-  using return_type = typename std::result_of<F(Args...)>::type;
+  using return_type = std::invoke_result_t<F>;
 
-  auto task = std::make_shared< std::packaged_task<return_type()> >(
-    std::bind(std::forward<F>(f), std::forward<Args>(args)...)
-    );
+  auto task = std::make_shared<std::packaged_task<return_type()>>(std::forward<F>(f));
 
   std::future<return_type> res = task->get_future();
   {
