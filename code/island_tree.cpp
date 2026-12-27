@@ -36,7 +36,7 @@ IslandTree::IslandTree(const DivideTree &divideTree) :
     mDivideTree(divideTree) {
 }
 
-void IslandTree::build(bool isBathymetry) { 
+void IslandTree::build(bool isBathymetry, Elevation seaLevel) {
   // Initialize topology
   mNodes.resize(mDivideTree.nodes().size());
   int index = 1;  // Peaks are 1-indexed; put in a dummy node 0
@@ -54,7 +54,8 @@ void IslandTree::build(bool isBathymetry) {
   uninvertPeaks();
   uninvertSaddles();
   
-  computeProminences(isBathymetry);
+  mSeaLevel = getSeaLevelValue(isBathymetry, seaLevel);
+  computeProminences();
 }
 
 // Sort peaks so that parent is always higher elevation.
@@ -152,7 +153,7 @@ void IslandTree::uninvertSaddle(int nodeId) {
   }
 }
 
-void IslandTree::computeProminences(bool isBathymetry) {
+void IslandTree::computeProminences() {
   for (int i = 1; i < (int) mNodes.size(); ++i) {
     Elevation elev = getPeak(i).elevation;
     int childNodeId = i;
@@ -187,7 +188,7 @@ void IslandTree::computeProminences(bool isBathymetry) {
       //
       // Other definitions of the prominence of the highest point are possible,
       // for example, height above the minimum sample value.
-      mNodes[i].prominence = elev - getSeaLevelValue(isBathymetry);
+      mNodes[i].prominence = elev - mSeaLevel;
     } else {
       // Prominence = peak elevation - key col elevation
       int saddlePeakId = mNodes[childNodeId].saddlePeakId;
@@ -198,14 +199,17 @@ void IslandTree::computeProminences(bool isBathymetry) {
   }
 }
 
-Elevation IslandTree::getSeaLevelValue(bool isBathymetry) {
+Elevation IslandTree::getSeaLevelValue(bool isBathymetry, Elevation seaLevel) const {
   // If this is bathymetry, find the minimum saddle elevation in the tree.
-  if (isBathymetry && !mNodes.empty()) {
-    Elevation elevation = std::numeric_limits<Elevation>::max();
+  if (isBathymetry) {
+    Elevation elevation = seaLevel;
     for (auto const &saddle : mDivideTree.saddles()) {
       elevation = std::min(elevation, saddle.elevation);
     }
-    return elevation;
+    // No saddles at all?  Fall back to the traditional definition.
+    if (elevation != std::numeric_limits<Elevation>::max()) {
+      return elevation;
+    }
   }
   
   return 0;
