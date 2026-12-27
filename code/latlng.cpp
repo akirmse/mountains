@@ -30,10 +30,10 @@
 #include <algorithm>
 
 static const double kEarthRadiusMeters = 6371.01 * 1000.0;
-static const double kMinLatRadians = -M_PI / 2;
-static const double kMaxLatRadians = M_PI / 2;
-static const double kMinLngRadians = -M_PI;
-static const double kMaxLngRadians = M_PI;
+static const double kMinLatRadians = -kPi / 2;
+static const double kMaxLatRadians = kPi / 2;
+static const double kMinLngRadians = -kPi;
+static const double kMaxLngRadians = kPi;
 
 double LatLng::distance(const LatLng &other) const {
   // See http://www.movable-type.co.uk/scripts/latlong.html
@@ -109,9 +109,9 @@ std::vector<LatLng> LatLng::GetBoundingBoxForCap(double distance_meters) const {
    if (minLat > kMinLatRadians && maxLat < kMaxLatRadians) {
       auto deltaLon = asin(sin(radDist) / cos(radLat));
       minLon = radLon - deltaLon;
-      if (minLon < kMinLngRadians) minLon += 2 * M_PI;
+      if (minLon < kMinLngRadians) minLon += 2 * kPi;
       maxLon = radLon + deltaLon;
-      if (maxLon > kMaxLngRadians) maxLon -= 2 * M_PI;
+      if (maxLon > kMaxLngRadians) maxLon -= 2 * kPi;
    } else {
       // a pole is within the distance
       minLat = std::max(minLat, kMinLatRadians);
